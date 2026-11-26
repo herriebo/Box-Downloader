@@ -1,0 +1,64 @@
+name: GIC - Download files from box.com, scan and upload
+
+on:
+  schedule:
+    # Run every 5 minutes
+    - cron: "*/30 * * * *"
+
+  # Allows manual execution
+  workflow_dispatch:
+
+jobs:
+  download-from-box:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+
+      - name: Download files from Box
+        env:
+          RL_ACCESS_TOKEN: ${{ secrets.RL_ACCESS_TOKEN }}
+          JF_ACCESS_TOKEN: ${{ secrets.JF_ACCESS_TOKEN }}
+          BOX_FOLDER_ID: ${{ secrets.BOX_DL_FOLDER_ID }}
+          BOX_IP_FOLDER_ID: ${{ secrets.BOX_IP_FOLDER_ID }}
+          BOX_CLIENT_ID: ${{ secrets.BOX_CLIENT_ID }}
+          BOX_CLIENT_SECRET: ${{ secrets.BOX_CLIENT_SECRET }}
+          BOX_ENTERPRISE_ID: ${{ secrets.BOX_ENTERPRISE_ID }}
+          DOWNLOAD_DIR: downloads
+        run: |
+          python scripts/gic_boxdownload.py
+
+      - name: Check for downloaded files
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain -- downloads/)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      #- name: Commit downloaded files
+       # if: steps.changes.outputs.changed == 'true'
+        #run: |
+          #git config user.name "github-actions[bot]"
+          #git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          #git add downloads/
+          #git commit -m "Add files downloaded from Box"
+          #git push
