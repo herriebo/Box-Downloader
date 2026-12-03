@@ -42,7 +42,7 @@ jobs:
           BOX_ENTERPRISE_ID: ${{ secrets.BOX_ENTERPRISE_ID }}
           DOWNLOAD_DIR: downloads
         run: |
-          python scripts/gic_boxdownload.py
+          python scripts/boxdownload.py
 
       - name: Check for downloaded files
         id: changes
